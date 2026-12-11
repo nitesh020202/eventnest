@@ -25,23 +25,64 @@ Organizations sign up, create events, design a public landing page for each even
 
 ## Running locally
 
-Requirements: **Node.js 20.11+** (tested on 22).
+### Prerequisites
+
+- **Node.js 20.11 or newer** (tested on 22). Check with `node -v`.
+- **npm** (comes with Node.js) and **Git**.
+- No database server is needed: SQLite is a file created by the setup script.
+
+### Step-by-step setup
+
+**1. Clone the repository**
 
 ```bash
-# 1. environment
-cp server/.env.example server/.env
-# open server/.env and set JWT_SECRET to a long random string:
-#   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+git clone https://github.com/nitesh020202/eventnest.git
+cd eventnest
+```
 
-# 2. install everything, create the database and load demo data
+**2. Create the environment file**
+
+```bash
+# macOS / Linux / Git Bash
+cp server/.env.example server/.env
+
+# Windows PowerShell
+Copy-Item server\.env.example server\.env
+```
+
+Open `server/.env` and replace `JWT_SECRET=change-me` with a long random string. Generate one with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+The other values work as they are for local development. SMTP is optional (see [Email](#email)).
+
+**3. Install dependencies, create the database and load demo data**
+
+```bash
 npm install
 npm run setup
+```
 
-# 3. start API (port 4000) and React app (port 5173) together
+`npm run setup` installs the `server` and `client` packages, applies the Prisma migrations (creating `server/prisma/dev.db`) and runs the seed script, which creates the demo organization, the admin account and a sample event.
+
+**4. Start the app**
+
+```bash
 npm run dev
 ```
 
-Open **http://localhost:5173**.
+This starts the API on **http://localhost:4000** and the React app on **http://localhost:5173** together. Open **http://localhost:5173** and log in with the [test credentials](#test-credentials-created-by-the-seed-script) below.
+
+### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `Missing environment variable JWT_SECRET` | `server/.env` doesn't exist or is empty. Repeat step 2. |
+| Port `4000` or `5173` already in use | Stop the other process using that port. (The React dev server proxies `/api` to port 4000, so if you change `PORT` in `server/.env`, update the proxy in `client/vite.config.js` too.) |
+| Login fails with the demo accounts | The seed didn't run. Run `cd server && npm run db:reset`. |
+| Prisma errors after pulling new changes | Run `npm run db:setup` from the project root to apply new migrations. |
 
 Other commands:
 
