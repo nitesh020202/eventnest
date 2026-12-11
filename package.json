@@ -1,0 +1,17 @@
+{
+  "name": "eventnest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Event management and registration platform",
+  "scripts": {
+    "setup": "npm install --prefix server && npm install --prefix client && npm run db:setup",
+    "db:setup": "cd server && npx prisma migrate deploy && node prisma/seed.js",
+    "dev": "concurrently -n api,web -c blue,magenta \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm install --prefix server && npm install --prefix client --include=dev && npm run build --prefix client && cd server && npx prisma generate && npx prisma migrate deploy",
+    "start": "npm start --prefix server",
+    "test": "npm test --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  }
+}

@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// SQLite has no enum or JSON column types in Prisma, so a few columns are
+// plain strings. Allowed values are listed next to them and checked with zod
+// in the API layer. JSON columns are serialized/parsed in src/lib/serialize.js.
+
+model Organization {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String
+  passwordHash String
+  logoUrl      String?
+  description  String   @default("")
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  events Event[]
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Event {
+  id            String   @id @default(cuid())
+  orgId         String
+  slug          String   @unique
+  name          String
+  description   String   @default("")
+  category      String
+  startsAt      DateTime
+  endsAt        DateTime
+  mode          String // ONLINE | OFFLINE
+  venue         String   @default("")
+  onlineUrl     String   @default("")
+  organizerName String
+  contactEmail  String
+  contactPhone  String   @default("")
+  bannerUrl     String?
+  logoUrl       String?
+  gallery       String   @default("[]") // JSON: string[]
+  videoUrl      String   @default("")
+
+  status              String  @default("DRAFT") // DRAFT | PUBLISHED | CANCELLED
+  registrationsClosed Boolean @default(false)
+  regStartsAt         DateTime?
+  regEndsAt           DateTime?
+  maxCapacity         Int? // null = only the ticket quantities limit it
+  registeredCount     Int     @default(0)
+
+  page String // JSON: landing page config (template, theme, hero, sections)
+
+  takenDown      Boolean @default(false)
+  takedownReason String  @default("")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  org              Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  formFields       FormField[]
+  ticketCategories TicketCategory[]
+  registrations    Registration[]
+  reports          EventReport[]
+
+  @@index([orgId])
+}
+
+model FormField {
+  id          String  @id @default(cuid())
+  eventId     String
+  label       String
+  type        String // text | textarea | email | phone | number | select | radio | checkbox | date | file
+  required    Boolean @default(false)
+  placeholder String  @default("")
+  options     String  @default("[]") // JSON: string[] for select/radio/checkbox
+  rules       String  @default("{}") // JSON: { minLength, maxLength, min, max }
+  role        String? // name | email | phone: fields copied onto Registration for search
+  position    Int
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+}
+
+model TicketCategory {
+  id          String @id @default(cuid())
+  eventId     String
+  name        String
+  description String @default("")
+  quantity    Int
+  sold        Int    @default(0)
+  position    Int
+
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  registrations Registration[]
+
+  @@index([eventId])
+}
+
+model Registration {
+  id               String   @id @default(cuid())
+  code             String   @unique
+  eventId          String
+  ticketCategoryId String
+  name             String
+  email            String
+  phone            String   @default("")
+  answers          String // JSON: [{ fieldId, label, type, value }], a snapshot of the form at submit time
+  createdAt        DateTime @default(now())
+
+  event          Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticketCategory TicketCategory @relation(fields: [ticketCategoryId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, email])
+  @@index([eventId, createdAt])
+}
+
+model EventReport {
+  id        String   @id @default(cuid())
+  eventId   String
+  reason    String
+  email     String   @default("")
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+}

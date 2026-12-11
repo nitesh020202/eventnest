@@ -1,0 +1,18 @@
+node_modules/
+dist/
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# local database and uploaded files
+server/prisma/*.db
+server/prisma/*.db-journal
+server/uploads/
+
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
